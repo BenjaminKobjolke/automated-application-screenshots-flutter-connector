@@ -5,6 +5,12 @@ import 'live_gesture.dart';
 
 /// Sends touch pointer events through Flutter's normal gesture recognizers.
 final class GestureDriver {
+  /// Creates a gesture driver for [viewId], or the implicit Flutter view.
+  const GestureDriver({this.viewId});
+
+  /// Flutter view that receives synthetic pointer events.
+  final int? viewId;
+
   static const Duration _moveInterval = Duration(milliseconds: 16);
   static const Duration _settleHold = Duration(milliseconds: 60);
   static const double _pinchRadiusFraction = 0.2;
@@ -44,18 +50,23 @@ final class GestureDriver {
 
   Future<void> _drag(Offset start, Offset end, Duration duration) async {
     final pointer = _allocatePointer();
+    var previous = start;
+    _send(PointerAddedEvent(pointer: pointer, position: start));
     _send(PointerDownEvent(pointer: pointer, position: start));
-    await _movePointers(
-      duration,
-      (progress) => _send(
+    await _movePointers(duration, (progress) {
+      final position = Offset.lerp(start, end, progress)!;
+      _send(
         PointerMoveEvent(
           pointer: pointer,
-          position: Offset.lerp(start, end, progress)!,
+          position: position,
+          delta: position - previous,
         ),
-      ),
-    );
+      );
+      previous = position;
+    });
     await Future<void>.delayed(_settleHold);
     _send(PointerUpEvent(pointer: pointer, position: end));
+    _send(PointerRemovedEvent(pointer: pointer, position: end));
   }
 
   Future<void> _pinch(
@@ -71,21 +82,29 @@ final class GestureDriver {
     final endRight = center + Offset(radius * scale, 0);
     final leftPointer = _allocatePointer();
     final rightPointer = _allocatePointer();
+    var previousLeft = startLeft;
+    var previousRight = startRight;
     _send(PointerDownEvent(pointer: leftPointer, position: startLeft));
     _send(PointerDownEvent(pointer: rightPointer, position: startRight));
     await _movePointers(duration, (progress) {
+      final leftPosition = Offset.lerp(startLeft, endLeft, progress)!;
+      final rightPosition = Offset.lerp(startRight, endRight, progress)!;
       _send(
         PointerMoveEvent(
           pointer: leftPointer,
-          position: Offset.lerp(startLeft, endLeft, progress)!,
+          position: leftPosition,
+          delta: leftPosition - previousLeft,
         ),
       );
       _send(
         PointerMoveEvent(
           pointer: rightPointer,
-          position: Offset.lerp(startRight, endRight, progress)!,
+          position: rightPosition,
+          delta: rightPosition - previousRight,
         ),
       );
+      previousLeft = leftPosition;
+      previousRight = rightPosition;
     });
     await Future<void>.delayed(_settleHold);
     _send(PointerUpEvent(pointer: leftPointer, position: endLeft));
@@ -114,9 +133,12 @@ final class GestureDriver {
 
   static int _allocatePointer() => _nextPointer++;
 
-  static void _send(PointerEvent event) {
+  void _send(PointerEvent event) {
     GestureBinding.instance.handlePointerEvent(
       event.copyWith(
+        viewId:
+            viewId ??
+            WidgetsBinding.instance.platformDispatcher.implicitView!.viewId,
         kind: PointerDeviceKind.touch,
         timeStamp: _eventClock.elapsed,
       ),

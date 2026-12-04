@@ -14,6 +14,8 @@ void main() {
   testWidgets('live commands open named screens and capture a PNG', (
     tester,
   ) async {
+    final binding = tester.binding as IntegrationTestWidgetsFlutterBinding;
+    binding.shouldPropagateDevicePointerEvents = true;
     final semanticsHandle = tester.ensureSemantics();
     try {
       await tester.pump();
@@ -73,6 +75,7 @@ void main() {
           'event': 'navigated',
           'screen': 'details',
         });
+        await tester.pumpAndSettle();
         expect(find.text('Details screen'), findsOneWidget);
 
         final screenshot = await send({
@@ -88,6 +91,68 @@ void main() {
         frame.image.dispose();
         image.dispose();
 
+        expect(await send({'command': 'navigate', 'screen': 'long'}), {
+          'event': 'navigated',
+          'screen': 'long',
+        });
+        await tester.pumpAndSettle();
+        var currentVisibleText = await send({'command': 'read_text'});
+        final scrollableFinder = find.ancestor(
+          of: find.text('Bottom section'),
+          matching: find.byType(Scrollable),
+        );
+        final scrollable = tester.state<ScrollableState>(
+          scrollableFinder.first,
+        );
+        final scrollableRect = tester.getRect(scrollableFinder.first);
+        final viewportSize =
+            tester.view.physicalSize / tester.view.devicePixelRatio;
+        final dragStart = [
+          scrollableRect.center.dx / viewportSize.width,
+          scrollableRect.center.dy / viewportSize.height,
+        ];
+        final dragEnd = [
+          dragStart[0],
+          (scrollableRect.top + scrollableRect.height * 0.1) /
+              viewportSize.height,
+        ];
+        bool containsBottomSection(Map<String, dynamic> response) =>
+            (response['entries'] as List).any(
+              (entry) => (entry as Map)['text'] == 'Bottom section',
+            );
+
+        expect(containsBottomSection(currentVisibleText), isFalse);
+        for (
+          var drag = 0;
+          drag < 4 && !containsBottomSection(currentVisibleText);
+          drag++
+        ) {
+          final offsetBeforeDrag = scrollable.position.pixels;
+          expect(
+            await send({
+              'command': 'gesture',
+              'kind': 'drag',
+              'from': dragStart,
+              'to': dragEnd,
+              'duration_ms': 300,
+            }),
+            {'event': 'gestured', 'kind': 'drag'},
+          );
+          expect(
+            scrollable.position.pixels,
+            greaterThan(offsetBeforeDrag),
+            reason: 'live drag ${drag + 1} should scroll the active content',
+          );
+          currentVisibleText = await send({'command': 'read_text'});
+        }
+        expect(containsBottomSection(currentVisibleText), isTrue);
+
+        expect(await send({'command': 'navigate', 'screen': 'home'}), {
+          'event': 'navigated',
+          'screen': 'home',
+        });
+        await tester.pumpAndSettle();
+
         expect(
           await send({
             'command': 'navigate',
@@ -97,6 +162,7 @@ void main() {
           }),
           {'event': 'navigated', 'screen': 'long'},
         );
+        await tester.pumpAndSettle();
         expect(find.text('Bottom section'), findsOneWidget);
         expect(
           Theme.of(tester.element(find.byType(Scaffold).last)).brightness,
@@ -166,6 +232,7 @@ void main() {
         await server.close();
       });
     } finally {
+      binding.shouldPropagateDevicePointerEvents = false;
       semanticsHandle.dispose();
     }
   }, semanticsEnabled: false);

@@ -156,7 +156,7 @@ class _AutomationDemoHostState extends State<AutomationDemoHost> {
               actions: widget.registry.customActions,
             ),
             reader: const VisibleTextReader(),
-            gestures: GestureDriver(),
+            gestures: GestureDriver(viewId: View.of(context).viewId),
             devicePixelRatio: View.of(context).devicePixelRatio,
           ),
           onPrepare: widget.onPrepare,
