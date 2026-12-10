@@ -136,3 +136,14 @@ Future<void> playRunAndDisconnect(
   await pumpUntil(tester, done, timeout: timeout);
   await server.close();
 }
+
+/// Wraps [child] in a live-screen host connected to [server], inside a
+/// `MaterialApp` scaffold, for live `read_text` / `tap_text` tests.
+AutomationDemoHost liveInputHost(ServerSocket server, Widget child) =>
+    AutomationDemoHost(
+      host: '$loopbackHost:${server.port}',
+      registry: DemoRegistry(),
+      screens: LiveScreenRegistry(),
+      exitWhenDone: false,
+      child: MaterialApp(home: Scaffold(body: child)),
+    );

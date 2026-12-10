@@ -1,9 +1,7 @@
-import 'dart:io';
-
-import 'package:automated_screenshot_connector/automated_screenshot_connector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/demo_host_support.dart';
 import 'support/demo_server.dart';
 
 void main() {
@@ -17,7 +15,7 @@ void main() {
       final accepted = server.first;
       final controller = TextEditingController(text: 'person@example.com');
       await tester.pumpWidget(
-        _host(server, _InputPage(controller: controller)),
+        liveInputHost(server, _InputPage(controller: controller)),
       );
       final connection = await accepted;
 
@@ -77,7 +75,7 @@ void main() {
         final passwordFocus = FocusNode();
         var taps = 0;
         await tester.pumpWidget(
-          _host(
+          liveInputHost(
             server,
             _InputPage(
               controller: controller,
@@ -178,7 +176,7 @@ void main() {
       final controller = TextEditingController();
       var submitted = '';
       await tester.pumpWidget(
-        _host(
+        liveInputHost(
           server,
           _InputPage(
             controller: controller,
@@ -220,15 +218,6 @@ void main() {
     });
   });
 }
-
-AutomationDemoHost _host(ServerSocket server, Widget child) =>
-    AutomationDemoHost(
-      host: '$loopbackHost:${server.port}',
-      registry: DemoRegistry(),
-      screens: LiveScreenRegistry(),
-      exitWhenDone: false,
-      child: MaterialApp(home: Scaffold(body: child)),
-    );
 
 class _InputPage extends StatelessWidget {
   const _InputPage({
