@@ -123,6 +123,7 @@ wire fields, defaults and section targeting.
 
 Live input also supports `read_text`, `tap_text`, `tap_key`, `type_text` and
 `press_key`; see [Reading and acting on text](docs/LIVE_SCREENS.md#reading-and-acting-on-text).
+`read_text` reports switches and checkboxes with their `checked` state.
 
 Live screen capture also works with the Windows desktop target using
 `flutter run -d windows`; it captures the Flutter view in-app and does not use

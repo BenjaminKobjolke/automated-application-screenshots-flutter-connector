@@ -145,7 +145,7 @@ input to the operating system.
 
 | Command | Reply |
 | --- | --- |
-| `{"command":"read_text"}` | `{"event":"visible_text","entries":[{"text":"Sign in","kind":"button","enabled":true,"bounds":[0.1,0.8,0.9,0.86]},{"text":"me@x.de","kind":"text_field","enabled":true,"bounds":[0.1,0.3,0.9,0.38],"label":"Email","hint":"you@example.com","value":"me@x.de"}]}` |
+| `{"command":"read_text"}` | `{"event":"visible_text","entries":[{"text":"Sign in","kind":"button","enabled":true,"bounds":[0.1,0.8,0.9,0.86]},{"text":"me@x.de","kind":"text_field","enabled":true,"bounds":[0.1,0.3,0.9,0.38],"label":"Email","hint":"you@example.com","value":"me@x.de"},{"text":"Dual-pane browsing","kind":"switch","enabled":true,"bounds":[0.0,0.5,1.0,0.58],"checked":true},{"text":"","kind":"checkbox","enabled":true,"bounds":[0.05,0.6,0.15,0.65],"checked":false}]}` |
 | `{"command":"tap_text","text":"Sign in"}` | `{"event":"text_tapped","text":"Sign in"}` |
 | `{"command":"tap_text","text":"Save","match":"contains","index":1}` | `{"event":"text_tapped","text":"Save"}` |
 | `{"command":"tap_key","key":"login_button"}` | `{"event":"key_tapped","key":"login_button"}` |
@@ -155,10 +155,18 @@ input to the operating system.
 `read_text` returns entries in reading order, top to bottom and left to right.
 Each `bounds` value is `[left, top, right, bottom]` as fractions of the app
 view. `kind` is `text`, `button` (including links and other tappable controls),
-or `text_field`. Every entry includes `enabled`. Text-field entries may also
-include non-empty `label`, `hint` and `value`; their `text` is the current value
-or, when empty, the field label. Text hidden behind a modal route or scrolled
-outside the view is omitted.
+`text_field`, `switch` or `checkbox`. Every entry includes `enabled`. Text-field
+entries may also include non-empty `label`, `hint` and `value`; their `text` is
+the current value or, when empty, the field label. Text hidden behind a modal
+route or scrolled outside the view is omitted.
+
+Switches (`Switch`, `SwitchListTile`, `CupertinoSwitch`) and checkboxes
+(`Checkbox`, `CheckboxListTile`, and radio buttons) include `checked`: `true`
+when on or checked, `false` when off. A mixed tristate checkbox omits
+`checked`. Their `text` may be empty, so unlabeled checkboxes can still be
+counted; a list tile's `text` holds its merged title and subtitle. No other
+entry includes `checked`. A switch list tile that earlier showed as `button`
+now shows as `switch`; both kinds remain `tap_text` targets.
 
 The reader uses Flutter semantics. Custom widgets must expose semantics for
 their text to appear; text drawn without semantics cannot be read. A plain text
@@ -169,8 +177,8 @@ requested text.
 substring match. Matching checks entry text and, for text fields, their label
 and hint. Use the optional zero-based `index` to choose among multiple matches.
 Without it, no match and ambiguous matches return an `error` with visible
-candidates; an ambiguous error asks for an index. Only buttons and text fields
-are preferred as targets when a tappable match exists.
+candidates; an ambiguous error asks for an index. Controls (every kind except
+`text`) are preferred as targets when a tappable match exists.
 
 `tap_key` taps a widget with the matching `ValueKey<String>`. `type_text` types
 into the focused field; its optional `field` selects and focuses a text field by
